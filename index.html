@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Piket SDN Kedoya Selatan 04 Pagi</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SweetAlert2 (Pop-up Notifikasi) -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- jsPDF & AutoTable -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <!-- SheetJS (Excel) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .bg-primary-custom { background-color: #0d6efd !important; }
+        .text-primary-custom { color: #0d6efd !important; }
+        
+        /* Layout Full Page & Sidebar Nav */
+        .app-container { min-height: 100vh; display: flex; flex-direction: column; }
+        .main-content { flex-grow: 1; padding-bottom: 80px; } /* Ruang untuk floating footer */
+        
+        /* Sidebar Nav (Desktop) & Top Nav (Mobile) */
+        .nav-pills .nav-link { color: #495057; border-radius: 0.5rem; margin-bottom: 0.5rem; font-weight: 500; }
+        .nav-pills .nav-link.active { background-color: #0d6efd; color: white; }
+        .nav-pills .nav-link i { width: 25px; text-align: center; margin-right: 5px; }
+        
+        /* Card & Table Styling */
+        .card { border: none; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 1.5rem; }
+        .card-header { background-color: white; border-bottom: 2px solid #f4f6f9; border-radius: 12px 12px 0 0 !important; font-weight: bold; }
+        .table-input { width: 60px; text-align: center; border: 1px solid #ced4da; border-radius: 4px; padding: 4px; }
+        .table-input:focus { border-color: #0d6efd; outline: none; box-shadow: 0 0 0 0.2rem rgba(13,110,253,.25); }
+        
+        /* Floating Footer untuk Tombol Aksi */
+        .floating-footer {
+            position: fixed; bottom: 0; left: 0; right: 0; background: white;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1); padding: 12px 20px; z-index: 1000;
+            display: flex; justify-content: center; flex-wrap: wrap; gap: 10px;
+        }
+        
+        /* OVERRIDE BLOGGER LAYOUT - FULLSCREEN MODE */
+        html, body { margin: 0 !important; padding: 0 !important; overflow-x: hidden !important; }
+        
+        /* Sembunyikan elemen bawaan template Blogger */
+        .post-title, .post-header, .post-footer, .sidebar, .comments, #header, #footer, .header-outer, .footer-outer, .sidebar-wrapper, .date-outer, .blog-pager, .Header { display: none !important; }
+        
+        /* Hapus margin/padding dari container bawaan Blogger */
+        .post-body, .main-inner, .main-outer, .columns, .content-outer, .page-wrapper, .post-outer { 
+            margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; border: none !important; box-shadow: none !important; background: transparent !important;
+        }
+
+        /* Memaksa kontainer aplikasi menjadi layer teratas (Fullscreen) menutupi Blogger */
+        .blogger-fullscreen-override {
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            min-height: 100vh !important;
+            z-index: 999999 !important;
+            background-color: #f4f6f9;
+        }
+        
+        /* Login Screen */
+        #login-screen {
+            height: 100vh; display: flex; align-items: center; justify-content: center; background-color: #e9ecef;
+        }
+        .login-card { width: 100%; max-width: 400px; padding: 30px; background: white; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+
+    <!-- BUNGKUSAN FULLSCREEN (Menimpa template asli Blogger) -->
+    <div class="blogger-fullscreen-override">
+
+    <div id="login-screen">
+        <div class="login-card text-center">
+            <div class="mb-4">
+                <img src="https://iili.io/CU2uox4.png" alt="Logo Sekolah" style="max-height: 100px; width: auto;" class="mb-2">
+                <h4 class="mt-3 font-weight-bold">E-PIKET</h4>
+                <p class="text-muted">SDN Kedoya Selatan 04 Pagi</p>
+            </div>
+            <div class="mb-3">
+                <input type="text" id="login_username" class="form-control form-control-lg" placeholder="Username (misal: peserta)">
+            </div>
+            <div class="mb-4">
+                <input type="password" id="login_password" class="form-control form-control-lg" placeholder="Password (misal: edudigital)">
+            </div>
+            <button onclick="login()" class="btn btn-primary btn-lg w-100 mb-2">Masuk Sistem</button>
+            <small class="text-muted">Gunakan akses yang diberikan sekolah.</small>
+        </div>
+    </div>
+
+    <div id="main-app" style="display: none;" class="app-container">
+        <!-- Header -->
+        <header class="bg-primary-custom text-white p-3 shadow-sm">
+            <div class="container-fluid d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center">
+                    <img src="https://iili.io/CU2uox4.png" alt="Logo" style="height: 45px; width: auto;" class="me-3 bg-white rounded-circle p-1">
+                    <div>
+                        <h5 class="mb-0">Laporan Guru Piket</h5>
+                        <small>SDN Kedoya Selatan 04 Pagi</small>
+                    </div>
+                </div>
+                <div class="text-end d-none d-md-block">
+                    <span id="header_nama_guru" class="fw-bold">Guru Piket</span><br>
+                    <span id="live_clock">00:00:00</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="container-fluid py-4 main-content">
+            <div class="row">
+                
+                <!-- Navigasi Tab (Samping) -->
+                <div class="col-md-3 col-lg-2 mb-4">
+                    <div class="nav flex-column nav-pills" id="v-pills-tab" role="tablist" aria-orientation="vertical">
+                        <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-dashboard" type="button" role="tab"><i class="fas fa-home"></i> Dashboard</button>
+                        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-identitas" type="button" role="tab"><i class="fas fa-user-clock"></i> Identitas</button>
+                        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-siswa" type="button" role="tab"><i class="fas fa-users"></i> Absen Siswa</button>
+                        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-guru" type="button" role="tab"><i class="fas fa-chalkboard-teacher"></i> Absen Guru</button>
+                        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-kejadian" type="button" role="tab"><i class="fas fa-exclamation-triangle"></i> Kejadian & UKS</button>
+                        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-tamu" type="button" role="tab"><i class="fas fa-id-badge"></i> Tamu</button>
+                        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-catatan" type="button" role="tab"><i class="fas fa-edit"></i> Catatan</button>
+                    </div>
+                </div>
+
+                <!-- Area Konten Form -->
+                <div class="col-md-9 col-lg-10">
+                    <div class="tab-content" id="v-pills-tabContent">
+                        
+                        <!-- TAB: Dashboard -->
+                        <div class="tab-pane fade show active" id="tab-dashboard" role="tabpanel">
+                            <div class="card">
+                                <div class="card-body text-center p-5">
+                                    <h3 class="mb-3">Selamat Bertugas, <span class="text-primary" id="dash_nama">Guru</span>!</h3>
+                                    <p class="text-muted mb-4">Silakan lengkapi laporan harian melalui menu di sebelah kiri.</p>
+                                    <div class="row justify-content-center">
+                                        <div class="col-md-8">
+                                            <div class="card shadow-sm border-0">
+                                                <div class="card-header bg-white">Grafik Kehadiran Siswa Hari Ini</div>
+                                                <div class="card-body">
+                                                    <canvas id="absenChart" height="200"></canvas>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB: Identitas -->
+                        <div class="tab-pane fade" id="tab-identitas" role="tabpanel">
+                            <div class="card">
+                                <div class="card-header"><i class="fas fa-user-clock me-2"></i> Identitas Piket</div>
+                                <div class="card-body">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label">Hari, Tanggal</label>
+                                            <input type="text" id="id_tanggal" class="form-control" readonly>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">Nama Guru Piket (Wajib)</label>
+                                            <input type="text" id="id_nama_guru" class="form-control" placeholder="Ketik nama lengkap..." onkeyup="document.getElementById('dash_nama').innerText = this.value || 'Guru'; document.getElementById('header_nama_guru').innerText = this.value || 'Guru Piket';">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">Jam Mulai</label>
+                                            <input type="time" id="id_jam_mulai" class="form-control" value="06:00">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">Jam Selesai</label>
+                                            <input type="time" id="id_jam_selesai" class="form-control" value="14:00">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB: Absensi Siswa -->
+                        <div class="tab-pane fade" id="tab-siswa" role="tabpanel">
+                            <div class="card">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <span><i class="fas fa-users me-2"></i> Rekapitulasi Kehadiran Siswa</span>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="resetSiswa()">Reset Angka</button>
+                                </div>
+                                <div class="card-body p-0 table-responsive">
+                                    <table class="table table-hover table-bordered mb-0 align-middle text-center" id="tableSiswa">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Kelas</th><th>Jml</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>T.K</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbody_siswa">
+                                            <!-- Digenerate oleh JS -->
+                                        </tbody>
+                                        <tfoot class="table-primary fw-bold">
+                                            <tr>
+                                                <td>TOTAL</td>
+                                                <td id="tot_jml">0</td>
+                                                <td id="tot_hadir">0</td>
+                                                <td id="tot_izin">0</td>
+                                                <td id="tot_sakit">0</td>
+                                                <td id="tot_tk">0</td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB: Absensi Guru -->
+                        <div class="tab-pane fade" id="tab-guru" role="tabpanel">
+                            <div class="card">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <span><i class="fas fa-chalkboard-teacher me-2"></i> Guru Tidak Hadir (Izin/Sakit/Tugas Luar)</span>
+                                    <button class="btn btn-sm btn-primary" onclick="addRow('tableGuru')"><i class="fas fa-plus"></i> Tambah</button>
+                                </div>
+                                <div class="card-body p-0 table-responsive">
+                                    <table class="table mb-0" id="tableGuru">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Nama Guru</th><th>Jabatan/Mapel</th><th>Status</th><th>Keterangan</th><th width="50">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                    <div class="p-3 text-muted text-center" id="tableGuru_empty"><small>Tidak ada data. Klik 'Tambah' jika ada guru absen.</small></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB: Kejadian & UKS -->
+                        <div class="tab-pane fade" id="tab-kejadian" role="tabpanel">
+                            <div class="card mb-4">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <span><i class="fas fa-exclamation-triangle me-2"></i> Laporan Kejadian Khusus (Siswa/Guru)</span>
+                                    <button class="btn btn-sm btn-primary" onclick="addRow('tableKejadian')"><i class="fas fa-plus"></i> Tambah</button>
+                                </div>
+                                <div class="card-body p-0 table-responsive">
+                                    <table class="table mb-0" id="tableKejadian">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Jenis (Terlambat/Izin Keluar)</th><th>Nama</th><th>Keterangan/Alasan</th><th width="50">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                    <div class="p-3 text-muted text-center" id="tableKejadian_empty"><small>Nihil.</small></div>
+                                </div>
+                            </div>
+                            
+                            <div class="card">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <span><i class="fas fa-medkit me-2"></i> Laporan UKS (Siswa Sakit di Sekolah)</span>
+                                    <button class="btn btn-sm btn-primary" onclick="addRow('tableUks')"><i class="fas fa-plus"></i> Tambah</button>
+                                </div>
+                                <div class="card-body p-0 table-responsive">
+                                    <table class="table mb-0" id="tableUks">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Nama Siswa</th><th>Kelas</th><th>Keluhan</th><th>Tindakan</th><th>Pulang/Kembali Kelas</th><th width="50">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                    <div class="p-3 text-muted text-center" id="tableUks_empty"><small>Nihil.</small></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB: Tamu -->
+                        <div class="tab-pane fade" id="tab-tamu" role="tabpanel">
+                            <div class="card">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <span><i class="fas fa-id-badge me-2"></i> Buku Tamu</span>
+                                    <button class="btn btn-sm btn-primary" onclick="addRow('tableTamu')"><i class="fas fa-plus"></i> Tambah</button>
+                                </div>
+                                <div class="card-body p-0 table-responsive">
+                                    <table class="table mb-0" id="tableTamu">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Nama</th><th>Instansi</th><th>Keperluan</th><th>Bertemu</th><th>Datang</th><th>Pulang</th><th width="50">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                    <div class="p-3 text-muted text-center" id="tableTamu_empty"><small>Tidak ada tamu.</small></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB: Catatan -->
+                        <div class="tab-pane fade" id="tab-catatan" role="tabpanel">
+                            <div class="card">
+                                <div class="card-header"><i class="fas fa-edit me-2"></i> Catatan Penting Hari Ini</div>
+                                <div class="card-body">
+                                    <textarea id="catatan_penting" class="form-control" rows="8" placeholder="Ketik kejadian penting, pesan kepala sekolah, atau pengumuman lainnya di sini..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating Footer -->
+        <div class="floating-footer">
+            <button class="btn btn-danger" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Keluar</button>
+            <button class="btn btn-secondary" onclick="resetForm()"><i class="fas fa-redo"></i> Reset</button>
+            <button class="btn btn-outline-danger" onclick="exportPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+            <button class="btn btn-outline-success" onclick="exportExcel()"><i class="fas fa-file-excel"></i> Excel</button>
+            <button class="btn btn-primary px-4 fw-bold" onclick="submitToGAS()" id="btnSubmitForm"><i class="fas fa-paper-plane me-2"></i> Kirim Laporan</button>
+        </div>
+    </div>
+
+    </div> <!-- Penutup Bungkusan Fullscreen -->
+
+    <!-- PENTING: Bootstrap JS (Wajib ditaruh di sini agar Tab Menu berfungsi) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // ================= KONFIGURASI =================
+        // Ganti IS_PREVIEW menjadi false jika sudah ada GAS URL
+        const IS_PREVIEW = false; 
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbyGt3_H6cZhMINwxLL61drv9FD79aRCVjOr0pjQN5qePS9YCX4xz9-VbdrV9Py6fh4/exec"; 
+
+        // State & Variabel
+        let absenChart = null;
+        const kelasList = ['1A','1B','2A','2B','3A','3B','4A','4B','5A','5B','6A','6B'];
+        const defaultJmlSiswa = { '1A':28, '1B':28, '2A':30, '2B':30, '3A':32, '3B':32, '4A':31, '4B':31, '5A':34, '5B':34, '6A':33, '6B':33 };
+
+        // Realtime Clock & Date
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('live_clock').innerText = now.toLocaleTimeString('id-ID');
+            
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            if(!document.getElementById('id_tanggal').value) {
+                document.getElementById('id_tanggal').value = now.toLocaleDateString('id-ID', options);
+            }
+        }
+        setInterval(updateTime, 1000);
+
+        // ================= LOGIC LOGIN =================
+        function login() {
+            const user = document.getElementById('login_username').value;
+            const pass = document.getElementById('login_password').value;
+            
+            if(!user || !pass) {
+                Swal.fire('Oops!', 'Username dan Password wajib diisi.', 'warning');
+                return;
+            }
+
+            if(IS_PREVIEW) {
+                // Login Dummy
+                if((user === 'admin' || user === 'peserta') && pass === 'edudigital') {
+                    Swal.fire({
+                        title: 'Login Berhasil!',
+                        text: 'Selamat datang di E-Piket',
+                        icon: 'success',
+                        timer: 1500,
+                        showConfirmButton: false
+                    });
+                    masukAplikasi(user);
+                } else {
+                    Swal.fire('Gagal', 'Username atau Password salah! (Coba: peserta / edudigital)', 'error');
+                }
+            } else {
+                // Jika konek backend
+                Swal.fire({ title: 'Mengecek Akses...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
+                fetch(GAS_URL + "?action=login&username=" + user + "&password=" + pass)
+                .then(res => res.json())
+                .then(data => {
+                    if(data.status === 'success') {
+                        Swal.fire({title: 'Berhasil!', icon: 'success', timer: 1500, showConfirmButton: false});
+                        masukAplikasi(data.nama);
+                    } else {
+                        Swal.fire('Gagal', data.message, 'error');
+                    }
+                })
+                .catch(e => { Swal.fire('Error', 'Gagal menyambung ke server database.', 'error'); });
+            }
+        }
+
+        function masukAplikasi(namaUser) {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('main-app').style.display = 'flex';
+            document.getElementById('header_nama_guru').innerText = namaUser;
+            initTableSiswa();
+            initChart();
+        }
+
+        function logout() {
+            Swal.fire({
+                title: 'Yakin ingin keluar?', 
+                text: "Data yang belum dikirim akan hilang.", 
+                icon: 'warning',
+                showCancelButton: true, 
+                confirmButtonText: 'Ya, Keluar',
+                cancelButtonText: 'Batal'
+            }).then((result) => {
+                if (result.isConfirmed) location.reload(); // Refresh halaman akan otomatis kembali ke form login
+            });
+        }
+
+        // ================= TABEL ABSEN SISWA =================
+        function initTableSiswa() {
+            const tbody = document.getElementById('tbody_siswa');
+            tbody.innerHTML = '';
+            kelasList.forEach(k => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="fw-bold">${k}</td>
+                    <td><input type="number" class="table-input" id="jml_${k}" value="${defaultJmlSiswa[k]}" onchange="calcRow('${k}')"></td>
+                    <td><input type="number" class="table-input text-success fw-bold" id="h_${k}" value="${defaultJmlSiswa[k]}" onchange="calcHadir('${k}')"></td>
+                    <td><input type="number" class="table-input text-primary" id="i_${k}" value="0" onchange="calcRow('${k}')" min="0"></td>
+                    <td><input type="number" class="table-input text-warning" id="s_${k}" value="0" onchange="calcRow('${k}')" min="0"></td>
+                    <td><input type="number" class="table-input text-danger" id="a_${k}" value="0" onchange="calcRow('${k}')" min="0"></td>
+                `;
+                tbody.appendChild(tr);
+            });
+            calcTotalAll();
+        }
+
+        function calcRow(kelas) {
+            const jml = parseInt(document.getElementById(`jml_${kelas}`).value) || 0;
+            const i = parseInt(document.getElementById(`i_${kelas}`).value) || 0;
+            const s = parseInt(document.getElementById(`s_${kelas}`).value) || 0;
+            const a = parseInt(document.getElementById(`a_${kelas}`).value) || 0;
+            
+            let hadir = jml - (i + s + a);
+            if(hadir < 0) hadir = 0;
+            document.getElementById(`h_${kelas}`).value = hadir;
+            calcTotalAll();
+        }
+
+        function calcHadir(kelas) { calcTotalAll(); }
+
+        function calcTotalAll() {
+            let t_jml = 0, t_h = 0, t_i = 0, t_s = 0, t_a = 0;
+            kelasList.forEach(k => {
+                t_jml += parseInt(document.getElementById(`jml_${k}`).value) || 0;
+                t_h += parseInt(document.getElementById(`h_${k}`).value) || 0;
+                t_i += parseInt(document.getElementById(`i_${k}`).value) || 0;
+                t_s += parseInt(document.getElementById(`s_${k}`).value) || 0;
+                t_a += parseInt(document.getElementById(`a_${k}`).value) || 0;
+            });
+            document.getElementById('tot_jml').innerText = t_jml;
+            document.getElementById('tot_hadir').innerText = t_h;
+            document.getElementById('tot_izin').innerText = t_i;
+            document.getElementById('tot_sakit').innerText = t_s;
+            document.getElementById('tot_tk').innerText = t_a;
+
+            updateChart(t_h, t_i, t_s, t_a);
+        }
+
+        function resetSiswa() { initTableSiswa(); }
+
+        // ================= CHART.JS =================
+        function initChart() {
+            const ctx = document.getElementById('absenChart').getContext('2d');
+            absenChart = new Chart(ctx, {
+                type: 'pie', // Diubah menjadi pie agar porsinya lebih terlihat
+                data: {
+                    labels: ['Hadir', 'Izin', 'Sakit', 'Tanpa Ket.'],
+                    datasets: [{ 
+                        data: [100, 0, 0, 0], 
+                        backgroundColor: ['#198754', '#0d6efd', '#ffc107', '#dc3545'],
+                        borderWidth: 1
+                    }]
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false, 
+                    plugins: { 
+                        legend: { position: 'right' } 
+                    } 
+                }
+            });
+        }
+
+        function updateChart(h, i, s, a) {
+            if(absenChart) {
+                absenChart.data.datasets[0].data = [h, i, s, a];
+                absenChart.update();
+            }
+        }
+
+        // ================= DINAMIS TABLE ROWS =================
+        function checkEmptyTable(tableId) {
+            const tbody = document.querySelector(`#${tableId} tbody`);
+            const emptyMsg = document.getElementById(`${tableId}_empty`);
+            if(tbody.children.length > 0) { emptyMsg.style.display = 'none'; } 
+            else { emptyMsg.style.display = 'block'; }
+        }
+
+        function addRow(tableId) {
+            const tbody = document.querySelector(`#${tableId} tbody`);
+            const tr = document.createElement('tr');
+            
+            if(tableId === 'tableGuru') {
+                tr.innerHTML = `
+                    <td><input type="text" class="form-control form-control-sm" placeholder="Nama Guru"></td>
+                    <td><input type="text" class="form-control form-control-sm" placeholder="Jabatan/Mapel"></td>
+                    <td>
+                        <select class="form-select form-select-sm">
+                            <option value="Izin">Izin</option><option value="Sakit">Sakit</option>
+                            <option value="Tugas Luar">Tugas Luar</option><option value="TK">Tanpa Keterangan</option>
+                        </select>
+                    </td>
+                    <td><input type="text" class="form-control form-control-sm" placeholder="Keterangan Tambahan"></td>
+                    <td><button class="btn btn-sm btn-danger w-100" onclick="this.closest('tr').remove(); checkEmptyTable('${tableId}')"><i class="fas fa-trash"></i></button></td>
+                `;
+            } else if (tableId === 'tableKejadian') {
+                tr.innerHTML = `
+                    <td><select class="form-select form-select-sm"><option value="Siswa Terlambat">Siswa Terlambat</option><option value="Guru Izin Keluar">Guru Izin Keluar</option><option value="Kejadian Lain">Lainnya</option></select></td>
+                    <td><input type="text" class="form-control form-control-sm" placeholder="Nama Orang Terkait"></td>
+                    <td><input type="text" class="form-control form-control-sm" placeholder="Alasan / Kronologi"></td>
+                    <td><button class="btn btn-sm btn-danger w-100" onclick="this.closest('tr').remove(); checkEmptyTable('${tableId}')"><i class="fas fa-trash"></i></button></td>
+                `;
+            } else if (tableId === 'tableUks') {
+                tr.innerHTML = `
+                    <td><input type="text" class="form-control form-control-sm" placeholder="Nama Siswa"></td>
+                    <td><input type="text" class="form-control form-control-sm" placeholder="Kelas"></td>
+                    <td><input type="text" class="form-control form-control-sm" placeholder="Keluhan Sakit"></td>
+                    <td><input type="text" class="form-control form-control-sm" placeholder="Tindakan (Obat/Istirahat)"></td>
+                    <td><select class="form-select form-select-sm"><option value="Kembali ke Kelas">Kembali ke Kelas</option><option value="Dijemput Pulang">Dijemput Pulang</option></select></td>
+                    <td><button class="btn btn-sm btn-danger w-100" onclick="this.closest('tr').remove(); checkEmptyTable('${tableId}')"><i class="fas fa-trash"></i></button></td>
+                `;
+            } else if (tableId === 'tableTamu') {
+                tr.innerHTML = `
+                    <td><input type="text" class="form-control form-control-sm" placeholder="Nama Tamu"></td>
+                    <td><input type="text" class="form-control form-control-sm" placeholder="Instansi"></td>
+                    <td><input type="text" class="form-control form-control-sm" placeholder="Keperluan"></td>
+                    <td><input type="text" class="form-control form-control-sm" placeholder="Bertemu dg"></td>
+                    <td><input type="time" class="form-control form-control-sm"></td>
+                    <td><input type="time" class="form-control form-control-sm"></td>
+                    <td><button class="btn btn-sm btn-danger w-100" onclick="this.closest('tr').remove(); checkEmptyTable('${tableId}')"><i class="fas fa-trash"></i></button></td>
+                `;
+            }
+            tbody.appendChild(tr);
+            checkEmptyTable(tableId);
+        }
+
+        function resetForm() {
+            Swal.fire({
+                title: 'Reset Formulir?', text: "Semua isian akan dikosongkan.", icon: 'warning',
+                showCancelButton: true, confirmButtonText: 'Ya, Reset'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('id_nama_guru').value = '';
+                    resetSiswa();
+                    ['tableGuru','tableKejadian','tableUks','tableTamu'].forEach(id => {
+                        document.querySelector(`#${id} tbody`).innerHTML = '';
+                        checkEmptyTable(id);
+                    });
+                    document.getElementById('catatan_penting').value = '';
+                    Swal.fire('Ter-reset!', 'Formulir telah dikosongkan.', 'success');
+                }
+            });
+        }
+
+        // ================= KUMPULKAN DATA =================
+        function collectAllData() {
+            const data = {
+                identitas: {
+                    tanggal: document.getElementById('id_tanggal').value,
+                    jam_mulai: document.getElementById('id_jam_mulai').value,
+                    jam_selesai: document.getElementById('id_jam_selesai').value,
+                    nama_guru: document.getElementById('id_nama_guru').value || 'Tanpa Nama'
+                },
+                absen_siswa: [], absen_guru: [], kejadian: [], uks: [], tamu: [],
+                catatan: document.getElementById('catatan_penting').value
+            };
+
+            // Siswa
+            kelasList.forEach(k => {
+                data.absen_siswa.push({
+                    kelas: k, jml: document.getElementById(`jml_${k}`).value,
+                    hadir: document.getElementById(`h_${k}`).value, izin: document.getElementById(`i_${k}`).value,
+                    sakit: document.getElementById(`s_${k}`).value, tk: document.getElementById(`a_${k}`).value
+                });
+            });
+
+            // Guru
+            document.querySelectorAll('#tableGuru tbody tr').forEach(tr => {
+                const inputs = tr.querySelectorAll('input, select');
+                data.absen_guru.push({ nama: inputs[0].value, jabatan: inputs[1].value, status: inputs[2].value, ket: inputs[3].value });
+            });
+
+            // Kejadian & UKS
+            document.querySelectorAll('#tableKejadian tbody tr').forEach(tr => {
+                const inputs = tr.querySelectorAll('input, select');
+                data.kejadian.push({ jenis: inputs[0].value, nama: inputs[1].value, ket: inputs[2].value });
+            });
+            document.querySelectorAll('#tableUks tbody tr').forEach(tr => {
+                const inputs = tr.querySelectorAll('input, select');
+                data.uks.push({ nama: inputs[0].value, kelas: inputs[1].value, keluhan: inputs[2].value, penanganan: inputs[3].value, status: inputs[4].value });
+            });
+
+            // Tamu
+            document.querySelectorAll('#tableTamu tbody tr').forEach(tr => {
+                const inputs = tr.querySelectorAll('input, select');
+                data.tamu.push({ nama: inputs[0].value, instansi: inputs[1].value, keperluan: inputs[2].value, bertemu: inputs[3].value, jam_datang: inputs[4].value, jam_pulang: inputs[5].value });
+            });
+
+            return data;
+        }
+
+        // ================= EXPORT PDF (Format Tabel & Kop Surat - UKURAN A4 RAPI) =================
+        async function exportPDF() {
+            try {
+                // Memastikan library jspdf sudah dimuat
+                if (!window.jspdf || !window.jspdf.jsPDF) {
+                    throw new Error("Library PDF belum dimuat, pastikan internet stabil dan muat ulang halaman.");
+                }
+
+                // Tampilkan loading
+                Swal.fire({ 
+                    title: 'Menyiapkan Dokumen PDF...', 
+                    text: 'Menyusun tabel seluruh laporan piket hari ini.', 
+                    allowOutsideClick: false, 
+                    didOpen: () => { Swal.showLoading(); } 
+                });
+
+                const jsPDF = window.jspdf.jsPDF;
+                // Format: Portrait, satuan point, ukuran kertas A4
+                const doc = new jsPDF('p', 'pt', 'a4'); 
+                const data = collectAllData();
+
+                // Fungsi bantu muat gambar logo
+                const getBase64Image = (url) => {
+                    return new Promise((resolve, reject) => {
+                        let img = new Image();
+                        img.crossOrigin = 'Anonymous';
+                        img.onload = () => {
+                            let canvas = document.createElement('canvas');
+                            canvas.width = img.width; canvas.height = img.height;
+                            let ctx = canvas.getContext('2d');
+                            ctx.drawImage(img, 0, 0);
+                            resolve(canvas.toDataURL('image/png'));
+                        };
+                        img.onerror = () => reject(new Error('Gagal muat gambar'));
+                        img.src = url;
+                    });
+                };
+
+                // Memuat Logo (Diknas Kiri, Sekolah Kanan)
+                try {
+                    const logoSekolah = await getBase64Image('https://iili.io/CU2uox4.png');
+                    const logoDiknas = await getBase64Image('https://upload.wikimedia.org/wikipedia/commons/9/9c/Logo_of_Ministry_of_Education_and_Culture_of_Republic_of_Indonesia.png');
+                    doc.addImage(logoDiknas, 'PNG', 40, 25, 45, 45); 
+                    doc.addImage(logoSekolah, 'PNG', doc.internal.pageSize.getWidth() - 85, 25, 45, 45); 
+                } catch(imgErr) { console.log('Peringatan: Gagal memuat logo karena jaringan.'); }
+
+                // HEADER KOP SURAT
+                const pageWidth = doc.internal.pageSize.getWidth();
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.text("LAPORAN HARIAN GURU PIKET", pageWidth/2, 40, {align: 'center'});
+                doc.text("SDN KEDOYA SELATAN 04 PAGI", pageWidth/2, 55, {align: 'center'});
+                
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                doc.text("Rekapitulasi Seluruh Laporan Hari Ini", pageWidth/2, 70, {align: 'center'});
+                
+                // Garis Kop Surat
+                doc.setLineWidth(1.5);
+                doc.line(40, 85, pageWidth - 40, 85); 
+                
+                let currentY = 105;
+
+                // KONFIGURASI GLOBAL TABEL (MENCEGAH TERPOTONG)
+                // - margin top 40 agar tidak menabrak batas atas saat ganti halaman baru
+                // - margin bottom 40 agar pindah halaman sebelum menyentuh batas bawah kertas
+                // - rowPageBreak: 'avoid' MENCEGAH baris tulisan terbelah jadi dua bagian atas/bawah
+                const tableOptions = {
+                    theme: 'grid', 
+                    styles: { fontSize: 9, cellPadding: 5, lineColor: [200, 200, 200], lineWidth: 0.5 },
+                    margin: { top: 40, bottom: 40, left: 40, right: 40 }, 
+                    rowPageBreak: 'avoid' 
+                };
+
+                // TABEL 1: Identitas
+                doc.autoTable({
+                    startY: currentY,
+                    head: [['INFORMASI GURU PIKET', 'KETERANGAN']],
+                    body: [
+                        ['Hari / Tanggal', data.identitas.tanggal],
+                        ['Nama Guru Piket', data.identitas.nama_guru],
+                        ['Waktu Bertugas', `${data.identitas.jam_mulai} s/d ${data.identitas.jam_selesai}`]
+                    ],
+                    headStyles: { fillColor: [13, 110, 253], textColor: [255, 255, 255] },
+                    ...tableOptions
+                });
+                currentY = doc.lastAutoTable.finalY + 15;
+
+                // TABEL 2: Absen Siswa
+                doc.autoTable({
+                    startY: currentY,
+                    head: [['KELAS', 'JML SISWA', 'HADIR', 'IZIN', 'SAKIT', 'TANPA KET.']],
+                    body: data.absen_siswa.map(s => [s.kelas, s.jml, s.hadir, s.izin, s.sakit, s.tk]),
+                    headStyles: { fillColor: [13, 110, 253] }, styles: { fontSize: 9, halign: 'center' },
+                    ...tableOptions
+                });
+                currentY = doc.lastAutoTable.finalY + 15;
+
+                // TABEL 3: Absen Guru
+                if(data.absen_guru.length > 0) {
+                    doc.autoTable({
+                        startY: currentY,
+                        head: [['NAMA GURU TIDAK HADIR / IZIN', 'JABATAN/MAPEL', 'STATUS', 'KETERANGAN']],
+                        body: data.absen_guru.map(g => [g.nama, g.jabatan, g.status, g.ket]),
+                        headStyles: { fillColor: [220, 53, 69] },
+                        ...tableOptions
+                    });
+                } else {
+                    doc.autoTable({
+                        startY: currentY, head: [['KETIDAKHADIRAN GURU / STAFF']], body: [['NIHIL (Semua guru hadir hari ini)']], headStyles: { fillColor: [220, 53, 69] }, styles: { fontSize: 9, halign: 'center' }, ...tableOptions
+                    });
+                }
+                currentY = doc.lastAutoTable.finalY + 15;
+
+                // TABEL 4: Laporan Kejadian 
+                if(data.kejadian.length > 0) {
+                    doc.autoTable({
+                        startY: currentY,
+                        head: [['JENIS KEJADIAN (Siswa Terlambat, dll)', 'NAMA TERKAIT', 'KETERANGAN / ALASAN']],
+                        body: data.kejadian.map(k => [k.jenis, k.nama, k.ket]),
+                        headStyles: { fillColor: [253, 126, 20] },
+                        ...tableOptions
+                    });
+                } else {
+                    doc.autoTable({
+                        startY: currentY, head: [['LAPORAN KEJADIAN KHUSUS (Murid Terlambat, dll)']], body: [['NIHIL (Tidak ada kejadian khusus hari ini)']], headStyles: { fillColor: [253, 126, 20] }, styles: { fontSize: 9, halign: 'center' }, ...tableOptions
+                    });
+                }
+                currentY = doc.lastAutoTable.finalY + 15;
+
+                // TABEL 5: Laporan UKS
+                if(data.uks.length > 0) {
+                    doc.autoTable({
+                        startY: currentY,
+                        head: [['NAMA SISWA SAKIT (UKS)', 'KELAS', 'KELUHAN', 'TINDAKAN', 'STATUS']],
+                        body: data.uks.map(u => [u.nama, u.kelas, u.keluhan, u.penanganan, u.status]),
+                        headStyles: { fillColor: [25, 135, 84] },
+                        ...tableOptions
+                    });
+                } else {
+                    doc.autoTable({
+                        startY: currentY, head: [['LAPORAN UKS (Siswa Sakit)']], body: [['NIHIL (Tidak ada siswa sakit hari ini)']], headStyles: { fillColor: [25, 135, 84] }, styles: { fontSize: 9, halign: 'center' }, ...tableOptions
+                    });
+                }
+                currentY = doc.lastAutoTable.finalY + 15;
+
+                // TABEL 6: Kunjungan Tamu
+                if(data.tamu.length > 0) {
+                    doc.autoTable({
+                        startY: currentY,
+                        head: [['NAMA TAMU', 'INSTANSI', 'KEPERLUAN', 'BERTEMU DG', 'WAKTU (DATANG-PULANG)']],
+                        body: data.tamu.map(t => [t.nama, t.instansi, t.keperluan, t.bertemu, `${t.jam_datang} - ${t.jam_pulang}`]),
+                        headStyles: { fillColor: [13, 110, 253] },
+                        ...tableOptions
+                    });
+                } else {
+                    doc.autoTable({
+                        startY: currentY, head: [['LAPORAN KUNJUNGAN TAMU']], body: [['NIHIL (Tidak ada tamu hari ini)']], headStyles: { fillColor: [13, 110, 253] }, styles: { fontSize: 9, halign: 'center' }, ...tableOptions
+                    });
+                }
+                currentY = doc.lastAutoTable.finalY + 15;
+
+                // TABEL 7: Catatan Penting
+                doc.autoTable({
+                    startY: currentY,
+                    head: [['CATATAN PENTING / KEJADIAN LAINNYA HARI INI']],
+                    body: [[data.catatan || "Tidak ada catatan khusus hari ini."]],
+                    headStyles: { fillColor: [13, 110, 253] }, styles: { fontSize: 10, minCellHeight: 40 },
+                    ...tableOptions
+                });
+
+                // BLOK TANDA TANGAN 
+                // Cek jarak aman ke bawah. Jika sisa kertas kurang dari 130pt, pindah ke halaman baru agar tanda tangan tidak terpotong margin bawah.
+                currentY = doc.lastAutoTable.finalY + 40; 
+                if (currentY + 130 > doc.internal.pageSize.getHeight()) {
+                    doc.addPage();
+                    currentY = 60; // Mulai dari atas di halaman baru
+                }
+
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                
+                // Kiri: Kepala Sekolah
+                doc.text("Mengetahui,", 40, currentY);
+                doc.text("Kepala SDN Kedoya Selatan 04 Pagi", 40, currentY + 15);
+                doc.setFont(undefined, 'bold');
+                doc.text("Andi Rifaih, S.Pd", 40, currentY + 80);
+                doc.setFont(undefined, 'normal');
+                doc.text("NIP 197410072014121001", 40, currentY + 95);
+
+                // Kanan: Guru Piket
+                let tglTTD = data.identitas.tanggal;
+                if (tglTTD.includes(',')) {
+                    tglTTD = tglTTD.split(',')[1].trim(); 
+                }
+                
+                doc.text(`Jakarta, ${tglTTD}`, pageWidth - 220, currentY);
+                doc.text("Guru Piket", pageWidth - 220, currentY + 15);
+                doc.setFont(undefined, 'bold');
+                doc.text(data.identitas.nama_guru || "...........................................", pageWidth - 220, currentY + 80);
+                doc.setFont(undefined, 'normal');
+
+                // Simpan File
+                const fileName = `Laporan_Piket_Rekap_${data.identitas.tanggal.replace(/\s+/g, '_')}.pdf`;
+                doc.save(fileName);
+                
+                Swal.fire({ title: 'Berhasil Unduh PDF!', text: `Seluruh laporan hari ini telah dicetak.`, icon: 'success', confirmButtonText: 'Tutup' });
+
+            } catch (error) {
+                console.error(error);
+                Swal.fire('Gagal Export PDF!', error.message, 'error');
+            }
+        }
+
+        // ================= EXPORT EXCEL (Format Tabel) =================
+        function exportExcel() {
+            try {
+                if (!window.XLSX) {
+                    throw new Error("Library Excel belum selesai dimuat, pastikan koneksi internet stabil.");
+                }
+
+                const data = collectAllData();
+                const wb = XLSX.utils.book_new();
+                let ws_data = [];
+                
+                // Menyusun Data Menjadi Bentuk Tabel Array 2D untuk Sheet
+                ws_data.push(["LAPORAN HARIAN GURU PIKET SDN KEDOYA SELATAN 04 PAGI"]);
+                ws_data.push([]);
+                
+                ws_data.push(["I. IDENTITAS GURU PIKET", ""]);
+                ws_data.push(["Hari/Tanggal", data.identitas.tanggal]);
+                ws_data.push(["Nama Guru Piket", data.identitas.nama_guru]);
+                ws_data.push(["Waktu Bertugas", `${data.identitas.jam_mulai} s/d ${data.identitas.jam_selesai}`]);
+                ws_data.push([]);
+
+                ws_data.push(["II. REKAPITULASI KEHADIRAN SISWA", "", "", "", "", ""]);
+                ws_data.push(["Kelas", "Jumlah Siswa", "Hadir", "Izin", "Sakit", "Tanpa Keterangan"]);
+                data.absen_siswa.forEach(s => ws_data.push([s.kelas, s.jml, s.hadir, s.izin, s.sakit, s.tk]));
+                ws_data.push([]);
+
+                ws_data.push(["III. KETIDAKHADIRAN GURU / STAFF", "", "", ""]);
+                ws_data.push(["Nama Guru", "Jabatan/Mapel", "Status", "Keterangan"]);
+                if(data.absen_guru.length > 0) {
+                    data.absen_guru.forEach(g => ws_data.push([g.nama, g.jabatan, g.status, g.ket]));
+                } else {
+                    ws_data.push(["NIHIL (Semua Guru Hadir)", "", "", ""]);
+                }
+                ws_data.push([]);
+                
+                ws_data.push(["IV. CATATAN PENTING", ""]);
+                ws_data.push([data.catatan || "Tidak ada catatan khusus hari ini.", ""]);
+
+                // Konversi Array ke Worksheet
+                const ws = XLSX.utils.aoa_to_sheet(ws_data);
+                // Atur lebar kolom
+                ws['!cols'] = [{wch: 25}, {wch: 20}, {wch: 15}, {wch: 15}, {wch: 15}, {wch: 20}];
+                
+                // Tambahkan sheet ke workbook
+                XLSX.utils.book_append_sheet(wb, ws, "Laporan Harian");
+                
+                // Unduh File
+                const fileName = `Laporan_Piket_${data.identitas.tanggal.replace(/\s+/g, '_')}.xlsx`;
+                XLSX.writeFile(wb, fileName);
+                
+                // POP-UP NOTIFIKASI SUKSES
+                Swal.fire({
+                    title: 'Berhasil Unduh Excel!',
+                    text: `File "${fileName}" telah disimpan ke perangkat Anda.`,
+                    icon: 'success',
+                    confirmButtonText: 'Tutup'
+                });
+
+            } catch (error) {
+                // Tangkap jika terjadi error
+                Swal.fire('Gagal Export Excel!', error.message, 'error');
+            }
+        }
+
+        // ================= SUBMIT DATA (Kirim Laporan) =================
+        function submitToGAS() {
+            // Validasi Input
+            if(!document.getElementById('id_nama_guru').value) {
+                Swal.fire('Peringatan', 'Nama Guru Piket wajib diisi di Tab Identitas!', 'warning');
+                return;
+            }
+
+            // Validasi URL
+            if (GAS_URL === "URL_DEPLOY_GAS_ANDA_DISINI" && !IS_PREVIEW) {
+                Swal.fire('URL Belum Diatur!', 'Pengiriman gagal. Anda belum memasukkan URL Google Apps Script pada baris kode (GAS_URL).', 'error');
+                return;
+            }
+
+            const data = collectAllData();
+            const btn = document.getElementById('btnSubmitForm');
+            
+            // Konfirmasi sebelum kirim
+            Swal.fire({
+                title: 'Kirim Laporan Hari Ini?', 
+                text: "Pastikan semua data kehadiran dan catatan sudah benar.",
+                icon: 'question', 
+                showCancelButton: true, 
+                confirmButtonText: 'Ya, Kirim Laporan',
+                cancelButtonText: 'Cek Lagi'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    
+                    // Ubah tombol jadi loading
+                    btn.innerHTML = `<span class="spinner-border spinner-border-sm"></span> Sedang Mengirim...`;
+                    btn.disabled = true;
+
+                    if (IS_PREVIEW) {
+                        // Simulasi jika mode preview
+                        setTimeout(() => {
+                            Swal.fire({
+                                title: 'Berhasil Terkirim!', 
+                                text: 'Simulasi sukses. (Mode Preview Aktif). Data sudah terekam.', 
+                                icon: 'success',
+                                confirmButtonText: 'Tutup'
+                            }).then(() => { location.reload(); });
+                            btn.innerHTML = `<i class="fas fa-paper-plane me-2"></i> Kirim Laporan`;
+                            btn.disabled = false;
+                        }, 2000);
+                    } else {
+                        // Mengirim ke Google Apps Script (Backend Nyata)
+                        fetch(GAS_URL, {
+                            method: 'POST', 
+                            body: JSON.stringify({ action: "saveLaporan", payload: data }),
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+                        })
+                        .then(res => res.json())
+                        .then(resData => {
+                            if(resData.status === 'success') {
+                                Swal.fire({
+                                    title: 'Berhasil Terkirim!', 
+                                    text: 'Data laporan sukses direkap ke Database Google Sheets.', 
+                                    icon: 'success'
+                                }).then(() => { location.reload(); }); // Refresh halaman jika sukses
+                            } else {
+                                Swal.fire('Gagal Menyimpan', resData.message, 'error');
+                            }
+                        })
+                        .catch(e => {
+                            Swal.fire('Koneksi Terputus', 'Gagal mengirim data. Cek koneksi internet Anda.', 'error');
+                        }).finally(() => {
+                            // Kembalikan tombol ke semula
+                            btn.innerHTML = `<i class="fas fa-paper-plane me-2"></i> Kirim Laporan`;
+                            btn.disabled = false;
+                        });
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
